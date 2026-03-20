@@ -32,9 +32,44 @@ export const html = `<!DOCTYPE html>
 
     .subtitle {
       color: #71717a;
-      margin-bottom: 2rem;
+      margin-bottom: 1.5rem;
       font-size: 0.9rem;
     }
+
+    .tabs {
+      display: flex;
+      gap: 0;
+      margin-bottom: 1.5rem;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #27272a;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 0.7rem;
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: #18181b;
+      color: #71717a;
+      transition: all 0.2s;
+      border: none;
+    }
+
+    .tab.active {
+      background: #6366f1;
+      color: #fff;
+    }
+
+    .tab:not(.active):hover {
+      background: #1e1b4b;
+      color: #a5b4fc;
+    }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
 
     .drop-zone {
       border: 2px dashed #27272a;
@@ -69,7 +104,7 @@ export const html = `<!DOCTYPE html>
     .drop-zone p { color: #71717a; font-size: 0.85rem; }
     .drop-zone .file-name { color: #e4e4e7; font-weight: 500; font-size: 0.95rem; }
 
-    #fileInput { display: none; }
+    .hidden-input { display: none; }
 
     .mode-group {
       display: flex;
@@ -149,7 +184,6 @@ export const html = `<!DOCTYPE html>
     .submit-btn {
       width: 100%;
       padding: 0.85rem;
-      background: #6366f1;
       color: #fff;
       border: none;
       border-radius: 10px;
@@ -159,7 +193,10 @@ export const html = `<!DOCTYPE html>
       transition: all 0.2s;
     }
 
-    .submit-btn:hover { background: #4f46e5; }
+    .submit-btn.lock-btn { background: #6366f1; }
+    .submit-btn.lock-btn:hover { background: #4f46e5; }
+    .submit-btn.unlock-btn { background: #22c55e; }
+    .submit-btn.unlock-btn:hover { background: #16a34a; }
 
     .submit-btn:disabled {
       opacity: 0.4;
@@ -206,58 +243,88 @@ export const html = `<!DOCTYPE html>
 
     .toast.error { background: #7f1d1d; color: #fca5a5; }
     .toast.success { background: #14532d; color: #86efac; }
+
+    .hint {
+      color: #52525b;
+      font-size: 0.75rem;
+      margin-bottom: 1.5rem;
+      line-height: 1.4;
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <h1>PDF Locker</h1>
-    <p class="subtitle">Protect your PDFs with passwords or restrict editing</p>
+    <p class="subtitle">Protect or unlock your PDFs</p>
 
-    <form id="form" method="post" enctype="multipart/form-data">
-      <div class="drop-zone" id="dropZone">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m6.75 12-3-3m0 0-3 3m3-3v6m-1.5-15H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
-        </svg>
-        <p id="dropText">Drop PDF here or click to browse</p>
-      </div>
-      <input type="file" id="fileInput" name="pdf" accept=".pdf,application/pdf">
+    <div class="tabs">
+      <button class="tab active" data-tab="lock">Lock PDF</button>
+      <button class="tab" data-tab="unlock">Unlock PDF</button>
+    </div>
 
-      <div class="mode-group">
-        <div class="mode-option">
-          <input type="radio" name="mode" id="modeLock" value="lock" checked>
-          <label for="modeLock">
-            <div class="mode-title">Lock Only</div>
-            <div class="mode-desc">Prevent editing, allow viewing. No password needed to open.</div>
-          </label>
+    <!-- LOCK TAB -->
+    <div class="tab-content active" id="tab-lock">
+      <form id="lockForm" method="post" enctype="multipart/form-data">
+        <div class="drop-zone" id="lockDropZone">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m6.75 12-3-3m0 0-3 3m3-3v6m-1.5-15H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+          </svg>
+          <p id="lockDropText">Drop PDF here or click to browse</p>
         </div>
-        <div class="mode-option">
-          <input type="radio" name="mode" id="modePassword" value="password">
-          <label for="modePassword">
-            <div class="mode-title">Password Protect</div>
-            <div class="mode-desc">Require a password to open the PDF. Editing is also restricted.</div>
-          </label>
+        <input type="file" id="lockFileInput" name="pdf" accept=".pdf,application/pdf" class="hidden-input">
+
+        <div class="mode-group">
+          <div class="mode-option">
+            <input type="radio" name="mode" id="modeLock" value="lock" checked>
+            <label for="modeLock">
+              <div class="mode-title">Lock Only</div>
+              <div class="mode-desc">Prevent editing, allow viewing. No password needed to open.</div>
+            </label>
+          </div>
+          <div class="mode-option">
+            <input type="radio" name="mode" id="modePassword" value="password">
+            <label for="modePassword">
+              <div class="mode-title">Password Protect</div>
+              <div class="mode-desc">Require a password to open the PDF. Editing is also restricted.</div>
+            </label>
+          </div>
         </div>
-      </div>
 
-      <div class="password-field" id="passwordField">
-        <label for="userPassword">Password</label>
-        <input type="password" id="userPassword" name="userPassword" placeholder="Enter password" autocomplete="off">
-      </div>
+        <div class="password-field" id="lockPasswordField">
+          <label for="userPassword">Password</label>
+          <input type="password" id="userPassword" name="userPassword" placeholder="Enter password" autocomplete="off">
+        </div>
 
-      <button type="submit" class="submit-btn" id="submitBtn" disabled>Lock PDF</button>
-    </form>
+        <button type="submit" class="submit-btn lock-btn" id="lockSubmitBtn" disabled>Lock PDF</button>
+      </form>
+    </div>
+
+    <!-- UNLOCK TAB -->
+    <div class="tab-content" id="tab-unlock">
+      <form id="unlockForm" method="post" enctype="multipart/form-data">
+        <div class="drop-zone" id="unlockDropZone">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5V6.75a4.5 4.5 0 1 1 9 0v3.75M3.75 21.75h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H3.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
+          </svg>
+          <p id="unlockDropText">Drop locked PDF here or click to browse</p>
+        </div>
+        <input type="file" id="unlockFileInput" name="pdf" accept=".pdf,application/pdf" class="hidden-input">
+
+        <div class="password-field visible" id="unlockPasswordField">
+          <label for="unlockPassword">Password (if password-protected)</label>
+          <input type="password" id="unlockPassword" name="unlockPassword" placeholder="Leave empty if lock-only" autocomplete="off">
+        </div>
+
+        <p class="hint">If the PDF was locked without a password (view-only lock), leave the password field empty. If it was password-protected, enter the password used to lock it.</p>
+
+        <button type="submit" class="submit-btn unlock-btn" id="unlockSubmitBtn" disabled>Unlock PDF</button>
+      </form>
+    </div>
   </div>
 
   <div class="toast" id="toast"></div>
 
   <script>
-    const dropZone = document.getElementById('dropZone');
-    const fileInput = document.getElementById('fileInput');
-    const dropText = document.getElementById('dropText');
-    const form = document.getElementById('form');
-    const submitBtn = document.getElementById('submitBtn');
-    const passwordField = document.getElementById('passwordField');
-    const modeRadios = document.querySelectorAll('input[name="mode"]');
     const toast = document.getElementById('toast');
 
     function showToast(msg, type) {
@@ -266,44 +333,67 @@ export const html = `<!DOCTYPE html>
       setTimeout(() => toast.classList.remove('show'), 3000);
     }
 
-    dropZone.addEventListener('click', () => fileInput.click());
-
-    dropZone.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      dropZone.classList.add('dragover');
+    // Tabs
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+      });
     });
 
-    dropZone.addEventListener('dragleave', () => {
-      dropZone.classList.remove('dragover');
-    });
+    // Drop zone helper
+    function setupDropZone(dropZone, fileInput, dropText, submitBtn) {
+      dropZone.addEventListener('click', () => fileInput.click());
 
-    dropZone.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dropZone.classList.remove('dragover');
-      const files = e.dataTransfer.files;
-      if (files.length && files[0].type === 'application/pdf') {
-        fileInput.files = files;
-        onFileSelected(files[0]);
-      } else {
-        showToast('Please drop a PDF file', 'error');
-      }
-    });
+      dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('dragover');
+      });
 
-    fileInput.addEventListener('change', () => {
-      if (fileInput.files.length) onFileSelected(fileInput.files[0]);
-    });
+      dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('dragover');
+      });
 
-    function onFileSelected(file) {
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+        const files = e.dataTransfer.files;
+        if (files.length && files[0].type === 'application/pdf') {
+          fileInput.files = files;
+          onFileSelected(files[0], dropText, dropZone, submitBtn);
+        } else {
+          showToast('Please drop a PDF file', 'error');
+        }
+      });
+
+      fileInput.addEventListener('change', () => {
+        if (fileInput.files.length) onFileSelected(fileInput.files[0], dropText, dropZone, submitBtn);
+      });
+    }
+
+    function onFileSelected(file, dropText, dropZone, submitBtn) {
       dropText.innerHTML = '<span class="file-name">' + file.name + '</span>';
       dropZone.classList.add('has-file');
       submitBtn.disabled = false;
     }
 
-    modeRadios.forEach(r => r.addEventListener('change', () => {
-      passwordField.classList.toggle('visible', r.value === 'password' && r.checked);
+    // Lock form
+    const lockDropZone = document.getElementById('lockDropZone');
+    const lockFileInput = document.getElementById('lockFileInput');
+    const lockDropText = document.getElementById('lockDropText');
+    const lockForm = document.getElementById('lockForm');
+    const lockSubmitBtn = document.getElementById('lockSubmitBtn');
+    const lockPasswordField = document.getElementById('lockPasswordField');
+
+    setupDropZone(lockDropZone, lockFileInput, lockDropText, lockSubmitBtn);
+
+    document.querySelectorAll('input[name="mode"]').forEach(r => r.addEventListener('change', () => {
+      lockPasswordField.classList.toggle('visible', r.value === 'password' && r.checked);
     }));
 
-    form.addEventListener('submit', async (e) => {
+    lockForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const mode = document.querySelector('input[name="mode"]:checked').value;
       const password = document.getElementById('userPassword').value;
@@ -313,36 +403,67 @@ export const html = `<!DOCTYPE html>
         return;
       }
 
-      submitBtn.classList.add('loading');
-      submitBtn.disabled = true;
-
-      const formData = new FormData(form);
+      lockSubmitBtn.classList.add('loading');
+      lockSubmitBtn.disabled = true;
 
       try {
-        const res = await fetch('/lock', { method: 'POST', body: formData });
-
+        const res = await fetch('/lock', { method: 'POST', body: new FormData(lockForm) });
         if (!res.ok) {
           const err = await res.json();
           throw new Error(err.error || 'Failed to process PDF');
         }
-
-        const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        const disposition = res.headers.get('Content-Disposition') || '';
-        const match = disposition.match(/filename="(.+?)"/);
-        a.download = match ? match[1] : 'locked.pdf';
-        a.href = url;
-        a.click();
-        URL.revokeObjectURL(url);
+        await downloadResponse(res, 'locked.pdf');
         showToast('PDF locked and downloaded!', 'success');
       } catch (err) {
         showToast(err.message, 'error');
       } finally {
-        submitBtn.classList.remove('loading');
-        submitBtn.disabled = false;
+        lockSubmitBtn.classList.remove('loading');
+        lockSubmitBtn.disabled = false;
       }
     });
+
+    // Unlock form
+    const unlockDropZone = document.getElementById('unlockDropZone');
+    const unlockFileInput = document.getElementById('unlockFileInput');
+    const unlockDropText = document.getElementById('unlockDropText');
+    const unlockForm = document.getElementById('unlockForm');
+    const unlockSubmitBtn = document.getElementById('unlockSubmitBtn');
+
+    setupDropZone(unlockDropZone, unlockFileInput, unlockDropText, unlockSubmitBtn);
+
+    unlockForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      unlockSubmitBtn.classList.add('loading');
+      unlockSubmitBtn.disabled = true;
+
+      try {
+        const res = await fetch('/unlock', { method: 'POST', body: new FormData(unlockForm) });
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.error || 'Failed to unlock PDF');
+        }
+        await downloadResponse(res, 'unlocked.pdf');
+        showToast('PDF unlocked and downloaded!', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        unlockSubmitBtn.classList.remove('loading');
+        unlockSubmitBtn.disabled = false;
+      }
+    });
+
+    async function downloadResponse(res, fallback) {
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const disposition = res.headers.get('Content-Disposition') || '';
+      const match = disposition.match(/filename="(.+?)"/);
+      a.download = match ? match[1] : fallback;
+      a.href = url;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
   </script>
 </body>
 </html>`;

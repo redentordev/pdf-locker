@@ -95,6 +95,53 @@ app.post("/lock", async (c) => {
   }
 });
 
+app.post("/unlock", async (c) => {
+  const body = await c.req.parseBody();
+  const file = body["pdf"] as File;
+  const password = (body["unlockPassword"] as string) || "";
+
+  if (!file || !file.name.endsWith(".pdf")) {
+    return c.json({ error: "Please upload a valid PDF file" }, 400);
+  }
+
+  const dir = await mkdtemp(join(DATA_DIR, "pdflock-"));
+  const inputPath = join(dir, "input.pdf");
+  const outputPath = join(dir, "output.pdf");
+
+  try {
+    const buffer = Buffer.from(await file.arrayBuffer());
+    await writeFile(inputPath, buffer);
+
+    const args: string[] = ["--decrypt"];
+    if (password) {
+      args.push("--password=" + password);
+    }
+    args.push(inputPath, "--", outputPath);
+
+    await execFileAsync("qpdf", args);
+
+    const outputBuffer = await readFile(outputPath);
+    const fileName = file.name.replace(/\.pdf$/i, "-unlocked.pdf");
+
+    await rm(dir, { recursive: true, force: true }).catch(() => {});
+
+    return new Response(outputBuffer, {
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `attachment; filename="${fileName}"`,
+      },
+    });
+  } catch (err: any) {
+    await rm(dir, { recursive: true, force: true }).catch(() => {});
+    const msg = (err.stderr || err.message || "").toLowerCase();
+    if (msg.includes("invalid password")) {
+      return c.json({ error: "Wrong password. Please provide the correct password to unlock this PDF." }, 400);
+    }
+    console.error("qpdf unlock error:", err.stderr || err.message);
+    return c.json({ error: "Failed to unlock PDF. It may not be encrypted or the file is invalid." }, 500);
+  }
+});
+
 // Cleanup files older than 3 days from the data directory
 async function cleanup() {
   try {
